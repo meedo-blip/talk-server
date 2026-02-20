@@ -1,0 +1,77 @@
+package me.abdulhamid.talk.controller;
+
+import me.abdulhamid.talk.entity.ChatServerEntity;
+import me.abdulhamid.talk.model.ChatServer;
+import me.abdulhamid.talk.model.User;
+import me.abdulhamid.talk.service.ChatServerService;
+import me.abdulhamid.talk.service.UserChatServerService;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+import java.util.Map;
+
+@CrossOrigin(value = "http://localhost:3000")
+@RestController
+@RequestMapping("/api/v1/")
+public class ChatServerController {
+
+    @Autowired
+    private final ChatServerService chatServerService;
+    @Autowired
+    private final UserChatServerService userChatServerService;
+
+    public ChatServerController(ChatServerService chatServerService, UserChatServerService userChatServerService) {
+        this.chatServerService = chatServerService;
+        this.userChatServerService = userChatServerService;
+    }
+
+    @PostMapping("/chat-servers")
+    public boolean saveChatServer(@RequestBody ChatServer chatServer,
+                                  @AuthenticationPrincipal User user)  {
+
+        chatServer.ownerId = user.id;
+
+        chatServerService.save(chatServer); // new id is generated for chat server
+
+        System.out.println("Chat server saved with id: " + chatServer.id);
+        return userChatServerService.linkUserToChatServer(user.id, chatServer.id);
+    }
+
+    @GetMapping("/chat-servers")
+    public List<ChatServer> getAllChatServers(@AuthenticationPrincipal User user) {
+        return userChatServerService.getChatServersForUser(user.id);
+    }
+
+    @GetMapping("/chat-servers/{id}")
+    public ResponseEntity<ChatServer> getById(@PathVariable("id") long id) {
+        ChatServer chatServer = chatServerService.findById(id);
+        return ResponseEntity.ok(chatServer);
+    }
+
+    @DeleteMapping("/chat-servers/{id}")
+    public ResponseEntity<Map<String, Boolean>> deleteById(@PathVariable("id") long id,
+                                                           @AuthenticationPrincipal User user) {
+        if(user.email.equals("hamidalramzy8@gmail.com")) {
+            chatServerService.deleteById(id);
+            return ResponseEntity.ok(Map.of("deleted", Boolean.TRUE));
+        }
+        return ResponseEntity.ok(Map.of("deleted", Boolean.FALSE));
+    }
+
+    @PutMapping("/chat-servers/{id}")
+    public ResponseEntity<ChatServer> update(@PathVariable("id") long id,
+                                           @RequestBody ChatServer chatServer,
+                                             @AuthenticationPrincipal User user)
+    {
+        ChatServer server = chatServerService.findById(id);
+        if(user.id != server.ownerId) {
+            return ResponseEntity.ok(server);
+        }
+        chatServer.id = id;
+        return ResponseEntity.ok(chatServerService.update(chatServer));
+    }
+
+}
