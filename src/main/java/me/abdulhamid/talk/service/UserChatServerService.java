@@ -19,6 +19,12 @@ public interface UserChatServerService {
 
     boolean linkUserToChatServer(long userId, long chatServerId);
 
+    boolean unlinkUserFromChatServer(long userId, long chatServerId);
+
+    void removeUser(long userId);
+
+    void removeChatServer(long chatServerId);
+
     List<ChatServer> getChatServersForUser(long userId);
 
     List<User> getUsersForChatServer(long chatServerId);

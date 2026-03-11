@@ -54,8 +54,9 @@ public class ChatServerController {
     @DeleteMapping("/chat-servers/{id}")
     public ResponseEntity<Map<String, Boolean>> deleteById(@PathVariable("id") long id,
                                                            @AuthenticationPrincipal User user) {
-        if(user.email.equals("hamidalramzy8@gmail.com")) {
+        if(user.id == chatServerService.findById(id).ownerId) {
             chatServerService.deleteById(id);
+            userChatServerService.removeChatServer(id);
             return ResponseEntity.ok(Map.of("deleted", Boolean.TRUE));
         }
         return ResponseEntity.ok(Map.of("deleted", Boolean.FALSE));

@@ -70,6 +70,29 @@ public class UserChatServerServiceImpl implements UserChatServerService {
     }
 
     @Override
+    public boolean unlinkUserFromChatServer(long userId, long chatServerId) {
+
+        repository.findAll().stream()
+                .filter(ucs -> ucs.userId == userId && ucs.chatServerId == chatServerId)
+                .forEach(ucs -> repository.deleteById(ucs.id));
+        return true;
+    }
+
+    @Override
+    public void removeUser(long userId) {
+            repository.findAll().stream()
+                    .filter(ucs -> ucs.userId == userId)
+                    .forEach(ucs -> repository.deleteById(ucs.id));
+    }
+
+    @Override
+    public void removeChatServer(long chatServerId) {
+        repository.findAll().stream()
+                .filter(ucs -> ucs.chatServerId == chatServerId)
+                .forEach(ucs -> repository.deleteById(ucs.id));
+    }
+
+    @Override
     public List<ChatServer> getChatServersForUser(long userId) {
         return repository.findAll().stream()
                 .filter(ucs -> ucs.userId == userId)

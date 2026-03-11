@@ -2,7 +2,9 @@ package me.abdulhamid.talk.model;
 
 import me.abdulhamid.talk.entity.UserEntity;
 
-public class User {
+import java.security.Principal;
+
+public class User implements Principal {
 
     public long id;
     public String provider;
@@ -32,4 +34,9 @@ public class User {
     }
 
     public User() {}
+
+    @Override
+    public String getName() {
+        return name;
+    }
 }
