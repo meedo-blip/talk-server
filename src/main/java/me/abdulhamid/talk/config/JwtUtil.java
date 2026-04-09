@@ -19,9 +19,12 @@ public class JwtUtil {
     private final long EXPIRATION = 1000 * 60 * 60 * 24; // 1 hour
 
     public String generateToken(User user) {
+        if (user == null) {
+            throw new IllegalArgumentException("User cannot be null");
+        }
         return Jwts.builder()
                 .setSubject(String.valueOf(user.id))
-                .claim("email", user.email)
+                .claim("email", user.email != null ? user.email : "")
                 .claim("role", "USER")
                 .setIssuedAt(new Date())
                 .setExpiration(new Date(System.currentTimeMillis() + EXPIRATION))
@@ -35,6 +38,14 @@ public class JwtUtil {
 
     public String extractEmail(String token) {
         return getClaims(token).get("email", String.class);
+    }
+
+    public String extractProviderAccountId(String token) {
+        return getClaims(token).get("providerAccountId", String.class);
+    }
+
+    public String extractProvider(String token) {
+        return getClaims(token).get("provider", String.class);
     }
 
     public boolean validateToken(String token) {

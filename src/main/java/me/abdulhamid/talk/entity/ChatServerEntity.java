@@ -1,6 +1,9 @@
 package me.abdulhamid.talk.entity;
 
 import jakarta.persistence.*;
+import me.abdulhamid.talk.config.LongArrayConverter;
+import java.util.ArrayList;
+import java.util.List;
 
 @Entity
 @Table(name = "chat_servers")
@@ -12,7 +15,16 @@ public class ChatServerEntity {
     public String name;
     public String description;
     public String image;
+    
+    @Column(name = "owner_id")
     public long ownerId;
+    
+    @Column(name = "is_private")
+    public boolean isPrivate;
+
+    @Convert(converter = LongArrayConverter.class)
+    @Column(name = "user_ids", columnDefinition = "text")
+    public List<Long> userIds = new ArrayList<>();
 
     public ChatServerEntity(long id, String name, String description, String image, long ownerId) {
         this.id = id;

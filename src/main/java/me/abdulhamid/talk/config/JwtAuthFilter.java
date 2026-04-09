@@ -47,11 +47,11 @@ public class JwtAuthFilter extends OncePerRequestFilter {
             return;
         }
 
-        String userEmail = jwtUtil.extractEmail(token);
+        String userId = jwtUtil.extractUserId(token);
 
-        User user = userService.findByEmail(userEmail);
+        User user = userService.findById(Long.parseLong(userId));
 
-        System.out.println("EMAIL FROM TOKEN: " + userEmail);
+        System.out.println("USER ID FROM TOKEN: " + userId);
         System.out.println("USER FROM DB: " + user);
 
         if (user != null) {

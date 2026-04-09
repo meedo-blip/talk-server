@@ -28,4 +28,6 @@ public interface UserChatServerService {
     List<ChatServer> getChatServersForUser(long userId);
 
     List<User> getUsersForChatServer(long chatServerId);
+
+    List<ChatServer> getAvailableChatServersForUser(long userId);
 }

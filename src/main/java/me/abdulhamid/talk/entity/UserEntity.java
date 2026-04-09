@@ -1,6 +1,10 @@
 package me.abdulhamid.talk.entity;
 
 import jakarta.persistence.*;
+import me.abdulhamid.talk.model.User;
+import me.abdulhamid.talk.model.UserDetails;
+
+import java.sql.Timestamp;
 
 @Entity
 @Table(name = "users")
@@ -12,27 +16,27 @@ public class UserEntity {
 
     public String provider;
     public String providerAccountId;
-    public String name;
     public String email;
-    public String image;
 
-    public UserEntity(long id, String provider, String providerAccountId, String name, String email, String image) {
-        this.id = id;
-        this.provider = provider;
-        this.providerAccountId = providerAccountId;
-        this.name = name;
-        this.email = email;
-        this.image = image;
-    }
+    @Column(nullable = false)
+    public boolean enabled = true;
 
-    public UserEntity(String provider, String providerAccountId, String name, String email, String image) {
-        this.provider = provider;
-        this.providerAccountId = providerAccountId;
-        this.name = name;
-        this.email = email;
-        this.image = image;
+    public Timestamp createdAt = new Timestamp(System.currentTimeMillis());
 
-        System.out.println(image);
+    @OneToOne(mappedBy = "user", cascade = CascadeType.ALL)
+    public UserDetailsEntity details;
+
+    public UserEntity (User user) {
+        if (user != null) {
+            this.provider = user.provider;
+            this.providerAccountId = user.providerAccountId;
+            this.email = user.email;
+            this.createdAt = user.createdAt;
+            this.enabled = user.enabled;
+            if (user.details != null) {
+                this.details = new UserDetailsEntity(this, user.details);
+            }
+        }
     }
 
     public UserEntity() {}

@@ -43,15 +43,32 @@ public class WebSocketAuthInterceptor implements ChannelInterceptor {
                 throw new IllegalArgumentException("Invalid JWT");
             }
 
+            String userId = jwtUtil.extractUserId(token);
             String email = jwtUtil.extractEmail(token);
-            User user = userService.findByEmail(email);
+            String providerAccountId = jwtUtil.extractProviderAccountId(token);
+            String provider = jwtUtil.extractProvider(token);
 
-            System.out.println("WebSocket CONNECT with email: " + email);
+            User user = null;
+            if (userId != null && !userId.isBlank()) {
+                user = userService.findById(Long.parseLong(userId));
+            }
+            if (user == null && email != null && !email.isBlank()) {
+                user = userService.findByEmail(email);
+            }
+            if (user == null && provider != null && providerAccountId != null) {
+                user = userService.findByProviderDetails(provider, providerAccountId);
+            }
+
+            System.out.println("WebSocket CONNECT with userId=" + userId + " email=" + email + " provider=" + provider + " providerAccountId=" + providerAccountId);
+
+            if (user == null) {
+                throw new IllegalArgumentException("WebSocket authentication failed: user not found");
+            }
 
             UsernamePasswordAuthenticationToken authentication =
                     new UsernamePasswordAuthenticationToken(user, null, List.of());
 
-            accessor.setUser(authentication);   // THIS is what Spring uses
+            accessor.setUser(authentication);
             SecurityContextHolder.getContext().setAuthentication(authentication);
         }
 

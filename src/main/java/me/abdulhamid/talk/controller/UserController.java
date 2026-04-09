@@ -68,8 +68,15 @@ public class UserController {
     }
 
     @DeleteMapping("/users/{id}")
-    public ResponseEntity<Map<String, Boolean>> deleteUserById(@PathVariable("id") long id) {
-        userService.deleteById(id);
+    public ResponseEntity<Map<String, Boolean>> deleteUserById(
+            @PathVariable("id") long id) {
+        User user = userService.findById(id);
+        if(user == null) {
+            Map<String, Boolean> response = Map.of("deleted", Boolean.FALSE);
+            return ResponseEntity.ok(response);
+        }
+        user.enabled = false;
+        userService.update(user);
         Map<String, Boolean> response = Map.of("deleted", Boolean.TRUE);
         return ResponseEntity.ok(response);
     }

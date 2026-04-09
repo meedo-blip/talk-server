@@ -22,7 +22,7 @@ public class AuthController {
     public static class SocialLoginRequest {
         public String provider;
         public String providerId;
-        public String email;
+        public String email; // Optional now
 
         public SocialLoginRequest() {
         }
@@ -38,16 +38,29 @@ public class AuthController {
 
         System.out.println("\nSocial login request: " + request.provider + ", " + request.providerId + ", " + request.email + "\n");
 
-        // 1. Find or create user
-        User user = userService.findByEmail(request.email);
+        // 1. Find or create user by provider + providerAccountId (more reliable than email)
+        User user = userService.findByProviderDetails(request.provider, request.providerId);
 
         if(user == null) {
+            // New user - create with available info
             UserEntity newUser = new UserEntity();
-            newUser.email = request.email;
             newUser.provider = request.provider;
             newUser.providerAccountId = request.providerId;
-            user = new User(newUser);
-            userService.save(user);
+            newUser.email = request.email; // May be null for some providers
+            user = userService.save(new User(newUser));
+        } else {
+            // Existing user - optionally update email if provided and different
+            if (request.email != null && !request.email.equals(user.email)) {
+                user.providerAccountId = request.providerId; // Ensure provider details are up to date
+                user.provider = request.provider;
+                user.email = request.email;
+                user = userService.update(user);
+            }
+        }
+
+        // Ensure user is not null before generating token
+        if (user == null) {
+            return ResponseEntity.badRequest().body(Map.of("error", "Failed to create or find user"));
         }
 
         String token = jwtUtil.generateToken(user);

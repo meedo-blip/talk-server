@@ -2,8 +2,10 @@ package me.abdulhamid.talk.controller;
 
 import me.abdulhamid.talk.entity.ChatServerEntity;
 import me.abdulhamid.talk.model.ChatServer;
+import me.abdulhamid.talk.model.Message;
 import me.abdulhamid.talk.model.User;
 import me.abdulhamid.talk.service.ChatServerService;
+import me.abdulhamid.talk.service.MessageService;
 import me.abdulhamid.talk.service.UserChatServerService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
@@ -22,15 +24,24 @@ public class ChatServerController {
     private final ChatServerService chatServerService;
     @Autowired
     private final UserChatServerService userChatServerService;
+    @Autowired
+    private final MessageService messageService;
 
-    public ChatServerController(ChatServerService chatServerService, UserChatServerService userChatServerService) {
+    public ChatServerController(ChatServerService chatServerService,
+                                UserChatServerService userChatServerService,
+                                MessageService messageService) {
         this.chatServerService = chatServerService;
         this.userChatServerService = userChatServerService;
+        this.messageService = messageService;
     }
 
     @PostMapping("/chat-servers")
     public boolean saveChatServer(@RequestBody ChatServer chatServer,
                                   @AuthenticationPrincipal User user)  {
+        if (user == null) {
+            System.out.println("Error: User is null in saveChatServer");
+            return false;
+        }
 
         chatServer.ownerId = user.id;
 
@@ -45,21 +56,37 @@ public class ChatServerController {
         return userChatServerService.getChatServersForUser(user.id);
     }
 
+    @GetMapping("/chat-servers/available")
+    public List<ChatServer> getAvailableChatServers(@AuthenticationPrincipal User user) {
+        return userChatServerService.getAvailableChatServersForUser(user.id);
+    }
+
     @GetMapping("/chat-servers/{id}")
     public ResponseEntity<ChatServer> getById(@PathVariable("id") long id) {
         ChatServer chatServer = chatServerService.findById(id);
         return ResponseEntity.ok(chatServer);
     }
 
-    @DeleteMapping("/chat-servers/{id}")
-    public ResponseEntity<Map<String, Boolean>> deleteById(@PathVariable("id") long id,
-                                                           @AuthenticationPrincipal User user) {
-        if(user.id == chatServerService.findById(id).ownerId) {
-            chatServerService.deleteById(id);
-            userChatServerService.removeChatServer(id);
-            return ResponseEntity.ok(Map.of("deleted", Boolean.TRUE));
+    @GetMapping("/chat-servers/{id}/messages")
+    public ResponseEntity<List<Message>> getMessages(@PathVariable("id") long serverId,
+                                                     @AuthenticationPrincipal User user) {
+        if (user == null) {
+            return ResponseEntity.badRequest().build();
         }
-        return ResponseEntity.ok(Map.of("deleted", Boolean.FALSE));
+        return ResponseEntity.ok(messageService.findByChatServerId(serverId));
+    }
+
+    @PostMapping("/chat-servers/{id}/join")
+    public ResponseEntity<Map<String, Boolean>> joinChatServer(@PathVariable("id") long serverId,
+                                                              @AuthenticationPrincipal User user) {
+        if (user == null) {
+            System.out.println("Error: User is null in joinChatServer");
+            return ResponseEntity.badRequest().body(Map.of("joined", false));
+        }
+        
+        System.out.println("User " + user.id + " is trying to join chat server with id: " + serverId);
+        boolean success = userChatServerService.linkUserToChatServer(user.id, serverId);
+        return ResponseEntity.ok(Map.of("joined", success));
     }
 
     @PutMapping("/chat-servers/{id}")
